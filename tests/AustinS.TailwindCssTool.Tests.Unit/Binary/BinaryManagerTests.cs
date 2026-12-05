@@ -27,6 +27,9 @@ public sealed class BinaryManagerTests : IDisposable
         _sut = new BinaryManager(_fileSystem, httpClientFactory, Substitute.For<ILogger<BinaryManager>>());
     }
 
+    public static bool IsNotLinuxX64 =>
+        !OperatingSystem.IsLinux() || RuntimeInformation.OSArchitecture is not Architecture.X64;
+
     public void Dispose()
     {
         _http.Dispose();
@@ -289,9 +292,6 @@ public sealed class BinaryManagerTests : IDisposable
         // Act & Assert
         sut.Invoking(x => x.CleanDownloads()).Should().NotThrow();
     }
-
-    public static bool IsNotLinuxX64 =>
-        !OperatingSystem.IsLinux() || RuntimeInformation.OSArchitecture is not Architecture.X64;
 
     [Fact(Skip = "Can only be run on Linux X64", SkipWhen = nameof(IsNotLinuxX64))]
     public void Constructor_BinaryFileName_LinuxX64_WithMuslLibrary_HasMuslSuffix()

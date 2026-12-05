@@ -40,8 +40,8 @@ internal sealed partial class BinaryProcess : IBinaryProcess
                 CreateNoWindow = true,
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
-                RedirectStandardError = true
-            }
+                RedirectStandardError = true,
+            },
         };
 
 #if NET11_0_OR_GREATER
@@ -86,7 +86,7 @@ internal sealed partial class BinaryProcess : IBinaryProcess
         _process.Dispose();
     }
 
-    private void LogOutput(object _, DataReceivedEventArgs e)
+    private void LogOutput(object sender, DataReceivedEventArgs e)
     {
         if (!string.IsNullOrWhiteSpace(e.Data))
         {
@@ -99,21 +99,4 @@ internal sealed partial class BinaryProcess : IBinaryProcess
         [LoggerMessage(Level = LogLevel.Information, Message = "Tailwind CSS: {output}")]
         public partial void Output(string output);
     }
-}
-
-/// <summary>
-/// A process of the Tailwind CSS standalone CLI binary.
-/// </summary>
-internal interface IBinaryProcess : IDisposable
-{
-    /// <summary>
-    /// Start the process.
-    /// </summary>
-    public void Start();
-
-    /// <summary>
-    /// Wait for the process to exit gracefully or a cancellation is requested, then dispose of the process.
-    /// </summary>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    public Task WaitForExitAsync(CancellationToken cancellationToken);
 }

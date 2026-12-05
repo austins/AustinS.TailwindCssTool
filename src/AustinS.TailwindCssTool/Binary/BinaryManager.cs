@@ -18,16 +18,6 @@ internal sealed partial class BinaryManager : IBinaryManager
     private const string GitHubOwnerName = "tailwindlabs";
     private const string GitHubRepoName = "tailwindcss";
 
-    public string BinariesDirectory { get; } = Path.Combine(
-        Path.GetDirectoryName(AppContext.BaseDirectory)!,
-        "binaries");
-
-    public string BinaryFileName { get; }
-
-    public Uri GitHubApiBaseUrl { get; } = new($"https://api.github.com/repos/{GitHubOwnerName}/{GitHubRepoName}/");
-
-    public Uri GitHubBaseUrl { get; } = new($"https://github.com/{GitHubOwnerName}/{GitHubRepoName}/");
-
     private readonly IFileSystem _fileSystem;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly Log _log;
@@ -39,6 +29,16 @@ internal sealed partial class BinaryManager : IBinaryManager
         _log = new Log(logger);
         BinaryFileName = DetermineBinaryFileName();
     }
+
+    public string BinariesDirectory { get; } = Path.Combine(
+        Path.GetDirectoryName(AppContext.BaseDirectory)!,
+        "binaries");
+
+    public string BinaryFileName { get; }
+
+    public Uri GitHubApiBaseUrl { get; } = new($"https://api.github.com/repos/{GitHubOwnerName}/{GitHubRepoName}/");
+
+    public Uri GitHubBaseUrl { get; } = new($"https://github.com/{GitHubOwnerName}/{GitHubRepoName}/");
 
     public async Task<string> EnsureDownloadedAsync(string? versionArg, CancellationToken cancellationToken)
     {
@@ -329,7 +329,7 @@ internal sealed partial class BinaryManager : IBinaryManager
                 [
                     new GitHubReleaseAsset(
                         BinaryFileName,
-                        new Uri(GitHubBaseUrl, $"releases/download/{parsedVersion}/{BinaryFileName}"))
+                        new Uri(GitHubBaseUrl, $"releases/download/{parsedVersion}/{BinaryFileName}")),
                 ]);
         }
 
@@ -381,43 +381,4 @@ internal sealed partial class BinaryManager : IBinaryManager
         [LoggerMessage(Level = LogLevel.Error, Message = "Failed to delete Tailwind CSS {version}.")]
         public partial void FailedToDeleteBinary(Exception ex, string version);
     }
-}
-
-/// <summary>
-/// Manages the binary for the Tailwind CSS standalone CLI.
-/// </summary>
-internal interface IBinaryManager
-{
-    /// <summary>
-    /// The path to the binaries directory that resides next to the app.
-    /// </summary>
-    public string BinariesDirectory { get; }
-
-    /// <summary>
-    /// The binary file name.
-    /// </summary>
-    public string BinaryFileName { get; }
-
-    /// <summary>
-    /// The base URL for the GitHub API. Must end with a trailing slash.
-    /// </summary>
-    public Uri GitHubApiBaseUrl { get; }
-
-    /// <summary>
-    /// The base URL for the repo on GitHub. Must end with a trailing slash.
-    /// </summary>
-    public Uri GitHubBaseUrl { get; }
-
-    /// <summary>
-    /// Ensures that the requested Tailwind CSS standalone CLI binary is downloaded.
-    /// </summary>
-    /// <param name="versionArg">Optional version to download. Latest if not specified.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>Path to the binary.</returns>
-    public Task<string> EnsureDownloadedAsync(string? versionArg, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Deletes all downloaded Tailwind CSS binaries.
-    /// </summary>
-    public void CleanDownloads();
 }
