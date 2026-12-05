@@ -10,7 +10,6 @@
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
         <WarningsNotAsErrors>CS1591,SA1600,S1135,NU1901,NU1902,NU1903</WarningsNotAsErrors>
-        <NoWarn>S3928</NoWarn>
     </PropertyGroup>
 
     <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0'">
