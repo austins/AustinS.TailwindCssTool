@@ -3,25 +3,25 @@ using AustinS.TailwindCssTool.Commands;
 
 namespace AustinS.TailwindCssTool.Tests.Unit.Commands;
 
-public sealed class CleanCommandTests
+internal sealed class CleanCommandTests
 {
-    private readonly IBinaryManager _binaryManager;
+    private readonly IBinaryManagerMock _binaryManager;
     private readonly CleanCommand _sut;
 
     public CleanCommandTests()
     {
-        _binaryManager = Substitute.For<IBinaryManager>();
+        _binaryManager = IBinaryManager.Mock();
 
         _sut = new CleanCommand(_binaryManager);
     }
 
-    [Fact]
+    [Test]
     public void Handle_Success()
     {
         // Act
         _sut.Handle();
 
         // Assert
-        _binaryManager.Received(1).CleanDownloads();
+        _binaryManager.CleanDownloads().WasCalled(Times.Once);
     }
 }

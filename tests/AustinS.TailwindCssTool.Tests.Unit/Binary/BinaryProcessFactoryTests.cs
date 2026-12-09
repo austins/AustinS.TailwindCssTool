@@ -2,16 +2,16 @@ using AustinS.TailwindCssTool.Binary;
 
 namespace AustinS.TailwindCssTool.Tests.Unit.Binary;
 
-public sealed class BinaryProcessFactoryTests
+internal sealed class BinaryProcessFactoryTests
 {
-    private readonly BinaryProcessFactory _sut = new(Substitute.For<ILoggerFactory>());
+    private readonly BinaryProcessFactory _sut = new(ILoggerFactory.Mock().Object);
 
-    [Theory]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public void Create_Success(bool minify, bool watch)
+    [Test]
+    [Arguments(false, false)]
+    [Arguments(false, true)]
+    [Arguments(true, false)]
+    [Arguments(true, true)]
+    public async Task Create_Success(bool minify, bool watch)
     {
         // Arrange
         const string binaryFilePath = "/path/to/binary";
@@ -22,6 +22,6 @@ public sealed class BinaryProcessFactoryTests
         using var process = _sut.Create(binaryFilePath, input, output, minify, watch);
 
         // Assert
-        process.Should().BeOfType<BinaryProcess>();
+        await Assert.That(process).IsTypeOf<BinaryProcess>();
     }
 }

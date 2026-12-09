@@ -3,26 +3,26 @@ using AustinS.TailwindCssTool.Commands;
 
 namespace AustinS.TailwindCssTool.Tests.Unit.Commands;
 
-public sealed class WatchCommandTests
+internal sealed class WatchCommandTests
 {
-    private readonly IBinaryManager _binaryManager;
-    private readonly IBinaryProcessFactory _binaryProcessFactory;
+    private readonly IBinaryManagerMock _binaryManager;
+    private readonly IBinaryProcessFactoryMock _binaryProcessFactory;
     private readonly WatchCommand _sut;
 
     public WatchCommandTests()
     {
-        _binaryManager = Substitute.For<IBinaryManager>();
-        _binaryProcessFactory = Substitute.For<IBinaryProcessFactory>();
+        _binaryManager = IBinaryManager.Mock();
+        _binaryProcessFactory = IBinaryProcessFactory.Mock();
 
         _sut = new WatchCommand(_binaryManager, _binaryProcessFactory);
     }
 
-    [Theory]
-    [InlineData(false, null)]
-    [InlineData(false, "v4.0.0")]
-    [InlineData(true, null)]
-    [InlineData(true, "v3.4.17")]
-    public async Task HandleAsync_Success(bool minify, string? tailwindVersion)
+    [Test]
+    [Arguments(false, null)]
+    [Arguments(false, "v4.0.0")]
+    [Arguments(true, null)]
+    [Arguments(true, "v3.4.17")]
+    public async Task HandleAsync_Success(bool minify, string? tailwindVersion, CancellationToken cancellationToken)
     {
         // Arrange
         const string input = "input.css";
@@ -30,19 +30,19 @@ public sealed class WatchCommandTests
         const string binaryFilePath = "/path/to/binary";
 
         _binaryManager
-            .EnsureDownloadedAsync(tailwindVersion, TestContext.Current.CancellationToken)
+            .EnsureDownloadedAsync(tailwindVersion, cancellationToken)
             .Returns(binaryFilePath);
 
-        var process = Substitute.For<IBinaryProcess>();
+        using var process = IBinaryProcess.Mock();
         _binaryProcessFactory.Create(binaryFilePath, input, output, minify, true).Returns(process);
 
         // Act
-        await _sut.HandleAsync(input, output, TestContext.Current.CancellationToken, minify, tailwindVersion);
+        await _sut.HandleAsync(input, output, cancellationToken, minify, tailwindVersion);
 
         // Assert
-        await _binaryManager.Received(1).EnsureDownloadedAsync(tailwindVersion, TestContext.Current.CancellationToken);
-        _binaryProcessFactory.Received(1).Create(binaryFilePath, input, output, minify, true);
-        process.Received(1).Start();
-        await process.Received(1).WaitForExitAsync(TestContext.Current.CancellationToken);
+        _binaryManager.EnsureDownloadedAsync(tailwindVersion, cancellationToken).WasCalled(Times.Once);
+        _binaryProcessFactory.Create(binaryFilePath, input, output, minify, true).WasCalled(Times.Once);
+        process.Start().WasCalled(Times.Once);
+        process.WaitForExitAsync(cancellationToken).WasCalled(Times.Once);
     }
 }
