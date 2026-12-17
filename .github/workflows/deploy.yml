@@ -5,16 +5,34 @@ on:
         types: [ published ]
 
 jobs:
+    version:
+        runs-on: ubuntu-latest
+        outputs:
+            version: ${{ steps.version.outputs.version }}
+        steps:
+            -   id: version
+                shell: pwsh
+                env:
+                    TAG: ${{ github.event.release.tag_name }}
+                run: |
+                    $version = $env:TAG -replace '^v', ''
+                    $parsed = $null
+                    if (-not [System.Management.Automation.SemanticVersion]::TryParse($version, [ref]$parsed)) {
+                        throw "Release tag '$env:TAG' is not a semantic version (like v1.2.3 or 0.1.0-preview)."
+                    }
+                    "version=$parsed" >> $env:GITHUB_OUTPUT
     test:
+        needs: version
         uses: ./.github/workflows/test.yml
     deploy:
-        needs: test
+        needs: [ version, test ]
         permissions:
             id-token: write
         environment: nuget
         runs-on: ubuntu-latest
         env:
             NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+            RELEASE_VERSION: ${{ needs.version.outputs.version }}
         steps:
             -   name: Checkout
                 uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,16 +42,14 @@ jobs:
             -   name: Restore dependencies
                 run: dotnet restore ./src/AustinS.TailwindCssTool
             -   name: Pack
-                run: dotnet pack ./src/AustinS.TailwindCssTool --no-restore -c Release /p:Version=$RELEASE_VERSION
-                env:
-                    RELEASE_VERSION: ${{ github.event.release.tag_name }}
+                run: dotnet pack ./src/AustinS.TailwindCssTool --no-restore -c Release /p:Version="$RELEASE_VERSION"
             -   name: NuGet login
                 id: login
                 uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
                 with:
                     user: ${{ secrets.NUGET_USERNAME }}
             -   name: Publish to NuGet
-                run: dotnet nuget push ./src/AustinS.TailwindCssTool/bin/Release/AustinS.TailwindCssTool.$RELEASE_VERSION.nupkg -s https://api.nuget.org/v3/index.json -k $NUGET_API_KEY
+                # NuGet omits build metadata (+...) from the package filename.
+                run: dotnet nuget push "./src/AustinS.TailwindCssTool/bin/Release/AustinS.TailwindCssTool.${RELEASE_VERSION%%+*}.nupkg" -s https://api.nuget.org/v3/index.json -k "$NUGET_API_KEY"
                 env:
-                    RELEASE_VERSION: ${{ github.event.release.tag_name }}
                     NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
